@@ -6,7 +6,7 @@ any changes.
 
 ## What gets updated
 
-For every episode: `title`, `anime_episodes`, `manga_chapters` and `summary` (the site's description,
+For every episode: `title` (with the anime episodes in brackets) and `summary` (the site's description,
 followed by the "Covers anime episode(s)" / "Covers manga chapter(s)" lines).
 
 For every season: `title` (with ` (WIP)` while the arc is unfinished) and `summary`.

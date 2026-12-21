@@ -44,8 +44,9 @@ EPISODE_TITLE_FORMAT = "{title} ({anime_episodes})"
 # under the description in every summary.
 ADD_COVERS_TO_SUMMARY = True
 
-# Also write the custom `anime_episodes` / `manga_chapters` keys on episodes.
-WRITE_EXTRA_FIELDS = True
+# Keys deleted from every episode if found (left over from the hand-built file;
+# the same info is already in the title and summary).
+OBSOLETE_EPISODE_KEYS = ("anime_episodes", "manga_chapters")
 
 # Text used when the site lists no anime episodes / manga chapters for a part.
 EMPTY_VALUE = "N/A"
@@ -526,15 +527,9 @@ def sync_episodes(label: str, season_map: CommentedMap, want: SeasonData, report
         changed = []
         if set_field(have, "title", wanted.title):
             changed.append("title")
-        if WRITE_EXTRA_FIELDS:
-            if set_field(have, "anime_episodes", wanted.anime_episodes):
-                changed.append("anime_episodes")
-            if set_field(have, "manga_chapters", wanted.manga_chapters):
-                changed.append("manga_chapters")
-        else:
-            for key in ("anime_episodes", "manga_chapters"):
-                if have.pop(key, None) is not None:
-                    changed.append(key)
+        for key in OBSOLETE_EPISODE_KEYS:  # clean out keys from older versions of the file
+            if have.pop(key, None) is not None:
+                changed.append(f"removed {key}")
         if set_field(have, "summary", wanted.summary, literal=True):
             changed.append("summary")
 
