@@ -1,0 +1,53 @@
+name: Update One Pace metadata
+
+on:
+  schedule:
+    - cron: "17 9 * * *"   # daily at 09:17 UTC
+  workflow_dispatch:        # "Run workflow" button in the Actions tab
+  push:
+    branches: [main]
+    paths:
+      - build_metadata.py
+      - requirements.txt
+      - .github/workflows/update-metadata.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-one-pace-metadata
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Build metadata
+        id: build
+        run: python build_metadata.py
+
+      - name: Commit and push changes
+        env:
+          COMMIT_MSG: ${{ steps.build.outputs.commit_message }}
+        run: |
+          if git diff --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "${COMMIT_MSG:-Update One Pace metadata}"
+          git push

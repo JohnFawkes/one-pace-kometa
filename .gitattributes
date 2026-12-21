@@ -1,0 +1,2 @@
+# Keep LF line endings in the repo and on checkout, even on Windows
+* text=auto eol=lf

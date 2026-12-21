@@ -1,0 +1,56 @@
+# One Pace Kometa metadata
+
+`build_metadata.py` keeps `one-pace.yml` (a [Kometa](https://kometa.wiki) metadata file) in sync with
+[onepace.net/en/watch](https://onepace.net/en/watch). A GitHub Actions workflow runs it daily and commits
+any changes.
+
+## What gets updated
+
+For every episode: `title`, `anime_episodes`, `manga_chapters` and `summary` (the site's description,
+followed by the "Covers anime episode(s)" / "Covers manga chapter(s)" lines).
+
+For every season: `title` (with ` (WIP)` while the arc is unfinished) and `summary`.
+
+New episodes and seasons are added; ones that disappear from the site are removed. New seasons get the
+poster/background URLs from the asset repo if those images exist, and copy the saga of the season before them.
+
+Everything else is left alone: show-level metadata, posters, backgrounds, sagas, comments and any keys you add
+by hand (for example a `url_poster` on an episode).
+
+## Season numbering
+
+Arcs are numbered in the order they appear on the site (Gaimon = 4, Buggy's Crew = 7, and so on, matching
+One Pace's own order). Standalone specials (One Piece Fan Letter, April Fools) go into season 0.
+
+## Setup
+
+1. Put `build_metadata.py`, `requirements.txt`, `.github/workflows/update-metadata.yml` and your
+   `one-pace.yml` in the repo.
+2. In the repo on GitHub: **Settings → Actions → General → Workflow permissions → Read and write permissions**.
+3. Run it once from the **Actions** tab ("Run workflow") or wait for the daily schedule.
+
+Point Kometa at the raw file:
+
+```yaml
+libraries:
+  Anime:
+    metadata_files:
+      - url: https://raw.githubusercontent.com/<you>/<repo>/main/one-pace.yml
+```
+
+## Running locally
+
+```bash
+pip install -r requirements.txt
+python build_metadata.py --dry-run   # show what would change
+python build_metadata.py             # write the file
+```
+
+## Configuration
+
+All options are at the top of `build_metadata.py`: file name, title format, season renames
+(`SEASON_TITLE_OVERRIDES`), per-episode title pins (`EPISODE_TITLE_OVERRIDES`), whether to overwrite season
+summaries, add/remove behaviour, and new-season artwork templates.
+
+If the site's layout changes and the script can't find the data (or finds far fewer episodes than the file
+already has), it exits with an error and doesn't touch the file, so the workflow run shows up as failed.
