@@ -56,8 +56,12 @@ python build_metadata.py             # write the file
 ## Configuration
 
 All options are at the top of `build_metadata.py`: file name, title format, season renames
-(`SEASON_TITLE_OVERRIDES`), per-episode title pins (`EPISODE_TITLE_OVERRIDES`), whether to overwrite season
-summaries, add/remove behaviour, and new-season artwork templates.
+(`SEASON_TITLE_OVERRIDES`), per-episode title pins (`EPISODE_TITLE_OVERRIDES`), parts to leave out
+(`SKIP_PARTS`), whether to overwrite season summaries, add/remove behaviour, and new-season artwork templates.
+
+`SKIP_PARTS` currently leaves out Long Ring Long Land 00, the untitled 2-minute clip, so that season has 6
+episodes. It only applies while the site still lists that part as untitled and short; if One Pace changes it,
+the season follows the site again and the run summary shows a warning.
 
 If the site's layout changes and the script can't find the data (or finds far fewer episodes than the file
 already has), it exits with an error and doesn't touch the file, so the workflow run shows up as failed.

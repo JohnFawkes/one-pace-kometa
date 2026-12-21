@@ -55,6 +55,15 @@ EMPTY_VALUE = "N/A"
 # Example: {"romance-dawn-01": "The Dawn of Adventure"}
 EPISODE_TITLE_OVERRIDES: dict[str, str] = {}
 
+# Parts to leave out of the file, keyed by the part's slug on the site, with the
+# longest running time (minutes) the part can have and still be skipped.
+# A part is only skipped while the site lists it with no title and at most that
+# long. If One Pace removes it, titles it or makes it a full episode, the season
+# follows the site again and the run summary says so.
+SKIP_PARTS: dict[str, int] = {
+    "long-ring-long-land-00": 5,  # untitled 2-minute clip; Long Ring Long Land has 6 episodes without it
+}
+
 # --- Seasons ----------------------------------------------------------------
 # Seasons are numbered in the order the arcs appear on the site (specials such
 # as Gaimon get their own season, matching One Pace's own order). Arcs the site
@@ -259,6 +268,7 @@ class Part:
     description: str
     chapters: str
     episodes: str
+    minutes: int | None = None
 
 
 @dataclass
@@ -277,6 +287,16 @@ def clean_text(value: Any) -> str:
     if value is None:
         return ""
     return " ".join(str(value).split())
+
+
+def parse_minutes(value: Any) -> int | None:
+    """'2 min' -> 2, '1 hr' -> 60, '1 hr 5 min' -> 65; None if it can't be read."""
+    text = clean_text(value).lower()
+    hours = re.search(r"(\d+)\s*h", text)
+    mins = re.search(r"(\d+)\s*m", text)
+    if not hours and not mins:
+        return None
+    return (int(hours.group(1)) * 60 if hours else 0) + (int(mins.group(1)) if mins else 0)
 
 
 def fmt_num(value: Any) -> str:
@@ -362,6 +382,7 @@ def scrape_arcs(session: requests.Session, url: str) -> list[Arc]:
                 description=clean_text(pget("description")),
                 chapters=format_terms(flight, raw_part.get("chapters")),
                 episodes=format_terms(flight, raw_part.get("episodes")),
+                minutes=parse_minutes(pget("duration")),
             ))
         arcs.append(arc)
 
@@ -398,7 +419,25 @@ def build_summary(description: str, anime: str, manga: str) -> str:
     return "\n".join(lines)
 
 
-def build_episode(arc: Arc, part: Part) -> EpisodeData:
+def included_parts(arc: Arc, notes: list[str]) -> list[Part]:
+    """The arc's parts minus any SKIP_PARTS entry that still matches (untitled and short)."""
+    parts = []
+    for part in arc.parts:
+        if part.slug in SKIP_PARTS:
+            length = f"{part.minutes} min" if part.minutes is not None else "unknown length"
+            if not part.title and (part.minutes is None or part.minutes <= SKIP_PARTS[part.slug]):
+                print(f"Skipping {part.slug} (untitled, {length})")
+                continue
+            notes.append(
+                f"`{part.slug}` is no longer an untitled short clip on the site "
+                f"(title: {part.title or 'none'}, {length}), so it's included again. "
+                f"Remove it from SKIP_PARTS if that's intended."
+            )
+        parts.append(part)
+    return parts
+
+
+def build_episode(arc: Arc, part: Part, only_part: bool = False) -> EpisodeData:
     anime = part.episodes or EMPTY_VALUE
     manga = part.chapters or EMPTY_VALUE
     base = (
@@ -413,19 +452,25 @@ def build_episode(arc: Arc, part: Part) -> EpisodeData:
             title=base, anime_episodes=anime, manga_chapters=manga, part=fmt_num(part.number)
         )
     # Single-episode arcs (specials) often only have a description at arc level.
-    description = part.description or (arc.description if len(arc.parts) == 1 else "")
+    description = part.description or (arc.description if only_part else "")
     return EpisodeData(title, anime, manga, build_summary(description, anime, manga))
 
 
-def build_desired(arcs: list[Arc]) -> dict[int, SeasonData]:
+def build_desired(arcs: list[Arc], notes: list[str]) -> dict[int, SeasonData]:
     seasons: dict[int, SeasonData] = {}
     specials = SeasonData(SPECIALS_SEASON, SPECIALS_TITLE, SPECIALS_SUMMARY, None)
     position = 0
 
+    site_slugs = {part.slug for arc in arcs for part in arc.parts}
+    for slug in SKIP_PARTS:
+        if slug not in site_slugs:
+            notes.append(f"`{slug}` is no longer on the site; you can remove it from SKIP_PARTS.")
+
     for arc in arcs:
+        parts = included_parts(arc, notes)
         if arc.special:
-            for part in arc.parts:
-                specials.episodes[len(specials.episodes) + 1] = build_episode(arc, part)
+            for part in parts:
+                specials.episodes[len(specials.episodes) + 1] = build_episode(arc, part, len(parts) == 1)
             continue
 
         position += 1
@@ -442,8 +487,8 @@ def build_desired(arcs: list[Arc]) -> dict[int, SeasonData]:
             summary=build_summary(arc.description, arc.episodes or EMPTY_VALUE, arc.chapters or EMPTY_VALUE),
             arc_slug=arc.slug,
         )
-        for index, part in enumerate(arc.parts, start=1):
-            season.episodes[index] = build_episode(arc, part)
+        for index, part in enumerate(parts, start=1):
+            season.episodes[index] = build_episode(arc, part, len(parts) == 1)
         seasons[number] = season
 
     if specials.episodes:
@@ -462,10 +507,12 @@ class Report:
     episodes_added: list[str] = field(default_factory=list)
     episodes_removed: list[str] = field(default_factory=list)
     episodes_changed: list[str] = field(default_factory=list)
+    notes: list[str] = field(default_factory=list)  # things to look at; not changes
 
     @property
     def has_changes(self) -> bool:
-        return any(vars(self).values())
+        return any((self.seasons_added, self.seasons_removed, self.seasons_changed,
+                    self.episodes_added, self.episodes_removed, self.episodes_changed))
 
     def counts(self) -> str:
         bits = []
@@ -484,6 +531,7 @@ class Report:
     def markdown(self) -> str:
         out = ["## One Pace metadata update", "", f"**{self.counts()}**", ""]
         for label, items in (
+            ("Notes", self.notes),
             ("Seasons added", self.seasons_added),
             ("Seasons removed", self.seasons_removed),
             ("Seasons updated", self.seasons_changed),
@@ -674,10 +722,11 @@ def main() -> int:
     session = make_session()
     yaml = make_yaml()
 
+    report = Report()
     try:
         print(f"Fetching {args.url}")
         arcs = scrape_arcs(session, args.url)
-        desired = build_desired(arcs)
+        desired = build_desired(arcs, report.notes)
         doc, original_text = load_document(yaml, path)
         show = doc["metadata"][SHOW_KEY]
         check_sanity(show, desired)
@@ -685,7 +734,9 @@ def main() -> int:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
 
-    report = Report()
+    if os.environ.get("GITHUB_ACTIONS"):
+        for note in report.notes:  # show up as warnings on the Actions run page
+            print(f"::warning::{note}")
     merge(session, show, desired, report)
 
     buffer = io.StringIO()
