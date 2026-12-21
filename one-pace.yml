@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://json-schema.org/draft-07/schema
+# yaml-language-server: $schema: https://raw.githubusercontent.com/Kometa-Team/Kometa/nightly/json-schema/config-schema.json
 metadata:
   One Pace:
     match:
