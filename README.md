@@ -12,7 +12,14 @@ followed by the "Covers anime episode(s)" / "Covers manga chapter(s)" lines).
 For every season: `title` (with ` (WIP)` while the arc is unfinished) and `summary`.
 
 New episodes and seasons are added; ones that disappear from the site are removed. New seasons get the
-poster/background URLs from the asset repo if those images exist, and copy the saga of the season before them.
+poster/background URLs from `assets/` if those images exist, and copy the saga of the season before them.
+
+## Assets
+
+Posters, backgrounds, logos and the theme song live in [`assets/`](assets) and every `url_*` in `one-pace.yml`
+points there. To give a new arc artwork, add `assets/posters/NeonVariant/seasons/<season>.png` and
+`assets/backgrounds/default/seasons/<season>.png` before the arc appears on the site, or add the `url_*`
+lines to the season by hand afterwards.
 
 Everything else is left alone: show-level metadata, posters, backgrounds, sagas, comments and any keys you add
 by hand (for example a `url_poster` on an episode).
@@ -35,7 +42,7 @@ Point Kometa at the raw file:
 libraries:
   Anime:
     metadata_files:
-      - url: https://raw.githubusercontent.com/<you>/<repo>/main/one-pace.yml
+      - url: https://raw.githubusercontent.com/JohnFawkes/one-pace-kometa/main/one-pace.yml
 ```
 
 ## Running locally
@@ -54,3 +61,17 @@ summaries, add/remove behaviour, and new-season artwork templates.
 
 If the site's layout changes and the script can't find the data (or finds far fewer episodes than the file
 already has), it exits with an error and doesn't touch the file, so the workflow run shows up as failed.
+
+## Credits
+
+Episode data comes from [One Pace](https://onepace.net).
+
+The artwork was collected by [chase-roohms](https://github.com/chase-roohms) in
+[chase-roohms/one-pace-assets](https://github.com/chase-roohms/one-pace-assets) and copied into `assets/`.
+The artists:
+
+| Folder Name | Reddit | TPDb |
+| ----------- | ------ | ---- |
+| NeonVariant | [ChaseDak](https://www.reddit.com/user/ChaseDak/) | [NeonVariant](https://theposterdb.com/user/NeonVariant) |
+| jamo | [Organic-Republic-476](https://www.reddit.com/user/Organic-Republic-476/) | [jamo](https://theposterdb.com/user/jamo) |
+| Mizzoufan523 | [Mizzoufan523](https://www.reddit.com/user/Mizzoufan523/) | ??? |

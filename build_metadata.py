@@ -83,8 +83,9 @@ SPECIALS_SUMMARY = "One Pace Specials"
 # Artwork added to brand-new seasons only ({season} = season number).
 # Set to None to skip. When CHECK_NEW_SEASON_URLS is on, a URL is only added
 # if it actually exists (HTTP 200), so new arcs don't point at missing images.
-NEW_SEASON_POSTER_URL = "https://raw.githubusercontent.com/chase-roohms/one-pace-assets/main/posters/NeonVariant/seasons/{season}.png"
-NEW_SEASON_BACKGROUND_URL = "https://raw.githubusercontent.com/chase-roohms/one-pace-assets/main/backgrounds/default/seasons/{season}.png"
+ASSETS_BASE_URL = "https://raw.githubusercontent.com/JohnFawkes/one-pace-kometa/main/assets"
+NEW_SEASON_POSTER_URL = ASSETS_BASE_URL + "/posters/NeonVariant/seasons/{season}.png"
+NEW_SEASON_BACKGROUND_URL = ASSETS_BASE_URL + "/backgrounds/default/seasons/{season}.png"
 CHECK_NEW_SEASON_URLS = True
 
 # Saga for brand-new seasons. None = copy the saga of the season before it.
