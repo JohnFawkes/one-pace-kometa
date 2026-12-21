@@ -1,2 +1,7 @@
 # Keep LF line endings in the repo and on checkout, even on Windows
 * text=auto eol=lf
+*.png binary
+*.PNG binary
+*.jpg binary
+*.jpeg binary
+*.mp3 binary
